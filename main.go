@@ -11,6 +11,6 @@ func countWords(text string) int {
 }
 
 func main() {
-	sample := "Hello, this is a text analyzer"
+	sample := "Hello, this is a text analyzer1111"
 	fmt.Printf("Text: %s\nWord count: %d\n", sample, countWords(sample))
 }
