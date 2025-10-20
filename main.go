@@ -1,16 +1,40 @@
 package main
 
-import (
-	"fmt"
-	"strings"
-)
-
-func countWords(text string) int {
-	words := strings.Fields(text)
-	return len(words)
-}
+import "fmt"
 
 func main() {
-	sample := "Hello, this is a text analyzer1111"
-	fmt.Printf("Text: %s\nWord count: %d\n", sample, countWords(sample))
+	fmt.Println("Запуск системы управления библиотекой...")
+
+	myLibrary := &Library{}
+
+	fmt.Println("\n--- Наполняем библиотеку ---")
+	myLibrary.AddReader("Тамерлан", "Джигкаев")
+	myLibrary.AddReader("Линда", "Элбакянц")
+
+	myLibrary.AddBook(1984, "1984", "Джордж Оруэлл")
+	myLibrary.AddBook(1967, "Мастер и Маргарита", "Михаил Булгаков")
+
+	fmt.Println("\n--- Библиотека готова к работе ---")
+	fmt.Println("Количество читателей:", len(myLibrary.Readers))
+	fmt.Println("Количество книг:", len(myLibrary.Books))
+
+	fmt.Println("---Тестируем выдачу книг---")
+	//Выдаем книгу 1 читателю 1
+	err := myLibrary.IssueBookToReader(1, 1)
+	if err != nil {
+		fmt.Println("Ошибка выдачи", err)
+	}
+
+	//Проверить статус книги после выдачи
+	book, _ := myLibrary.FindBookById(1)
+	if book != nil {
+		fmt.Println("Статус книги после выдачи:", book)
+	}
+
+	//Попытка выдать несуществующую книгу
+	err = myLibrary.IssueBookToReader(99, 1)
+	if err != nil {
+		fmt.Println("Ожидаемая ошибка:", err)
+	}
+
 }
