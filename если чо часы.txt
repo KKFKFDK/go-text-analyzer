@@ -1,0 +1,234 @@
+package com.example.myapplication;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.AttributeSet;
+import android.view.View;
+import java.util.Calendar;
+import java.util.TimeZone;
+
+public class DualClockView extends View {
+    private Paint paint;
+    private boolean isRunning;
+    private int clockSize;
+    private int padding;
+    private Handler handler;
+    private Runnable updateRunnable;
+
+    // Цвета
+    private final int clockFaceColor = Color.parseColor("#FAFAFA");
+    private final int hourHandColor = Color.parseColor("#424242");
+    private final int minuteHandColor = Color.parseColor("#616161");
+    private final int secondHandColor = Color.parseColor("#E53935");
+    private final int numeralsColor = Color.parseColor("#212121");
+    private final int ticksColor = Color.parseColor("#9E9E9E");
+    private final int labelColor = Color.parseColor("#424242");
+
+    public DualClockView(Context context) {
+        super(context);
+        init();
+    }
+
+    public DualClockView(Context context, AttributeSet attrs) {
+        super(context, attrs);
+        init();
+    }
+
+    public DualClockView(Context context, AttributeSet attrs, int defStyleAttr) {
+        super(context, attrs, defStyleAttr);
+        init();
+    }
+
+    private void init() {
+        paint = new Paint();
+        handler = new Handler(Looper.getMainLooper());
+        padding = 40; // Увеличили отступы
+
+        updateRunnable = new Runnable() {
+            @Override
+            public void run() {
+                invalidate();
+                if (isRunning) {
+                    handler.postDelayed(this, 1000);
+                }
+            }
+        };
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+
+        int totalWidth = clockSize * 2 + padding;
+        int startX = (getWidth() - totalWidth) / 2;
+
+        // Первые часы (Москва)
+        drawClock(canvas,
+                startX,
+                padding,
+                "Москва",
+                TimeZone.getTimeZone("Europe/Moscow"));
+
+        // Вторые часы (Нидерланды)
+        drawClock(canvas,
+                startX + clockSize + padding,
+                padding,
+                "Нидерланды",
+                TimeZone.getTimeZone("Europe/Amsterdam"));
+    }
+
+    private void drawClock(Canvas canvas, int left, int top, String label, TimeZone timeZone) {
+        int centerX = left + clockSize/2;
+        int centerY = top + clockSize/2;
+        int radius = clockSize/2 - 20;
+
+        Calendar calendar = Calendar.getInstance(timeZone);
+        float hour = calendar.get(Calendar.HOUR_OF_DAY);
+        hour = hour > 12 ? hour - 12 : hour;
+        float minute = calendar.get(Calendar.MINUTE);
+        float second = calendar.get(Calendar.SECOND);
+
+        drawClockFace(canvas, centerX, centerY, radius);
+        drawTicks(canvas, centerX, centerY, radius);
+        drawNumerals(canvas, centerX, centerY, radius);
+        drawHands(canvas, centerX, centerY, radius, hour, minute, second);
+        drawCenter(canvas, centerX, centerY);
+        drawLabel(canvas, centerX, top + clockSize + 40, label);
+    }
+
+    private void drawClockFace(Canvas canvas, int centerX, int centerY, int radius) {
+        paint.reset();
+        paint.setColor(clockFaceColor);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setAntiAlias(true);
+        canvas.drawCircle(centerX, centerY, radius, paint);
+
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(5);
+        paint.setColor(Color.parseColor("#E0E0E0"));
+        canvas.drawCircle(centerX, centerY, radius, paint);
+    }
+
+    private void drawTicks(Canvas canvas, int centerX, int centerY, int radius) {
+        paint.reset();
+        paint.setColor(ticksColor);
+        paint.setStrokeWidth(3);
+        paint.setAntiAlias(true);
+
+        for (int i = 0; i < 60; i++) {
+            if (i % 5 == 0) continue;
+
+            double angle = Math.PI / 30 * i;
+            int innerRadius = radius - 20;
+            int outerRadius = radius - 15;
+
+            float startX = (float) (centerX + Math.cos(angle) * innerRadius);
+            float startY = (float) (centerY + Math.sin(angle) * innerRadius);
+            float stopX = (float) (centerX + Math.cos(angle) * outerRadius);
+            float stopY = (float) (centerY + Math.sin(angle) * outerRadius);
+
+            canvas.drawLine(startX, startY, stopX, stopY, paint);
+        }
+    }
+
+    private void drawNumerals(Canvas canvas, int centerX, int centerY, int radius) {
+        paint.reset();
+        paint.setTextSize(clockSize / 7);
+        paint.setColor(numeralsColor);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setAntiAlias(true);
+        paint.setFakeBoldText(true);
+
+        String[] numerals = {"12", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"};
+
+        for (int i = 0; i < numerals.length; i++) {
+            String numeral = numerals[i];
+            Rect bounds = new Rect();
+            paint.getTextBounds(numeral, 0, numeral.length(), bounds);
+
+            double angle = Math.PI / 6 * (i - 3);
+            int x = (int) (centerX + Math.cos(angle) * (radius - 40) - bounds.width() / 2f);
+            int y = (int) (centerY + Math.sin(angle) * (radius - 40) + bounds.height() / 2f);
+
+            canvas.drawText(numeral, x, y, paint);
+        }
+    }
+
+    private void drawHands(Canvas canvas, int centerX, int centerY, int radius, float hour, float minute, float second) {
+        drawHand(canvas, centerX, centerY, (hour + minute / 60f) * 5f, hourHandColor, radius - 70, 8);
+        drawHand(canvas, centerX, centerY, minute, minuteHandColor, radius - 50, 6);
+        drawHand(canvas, centerX, centerY, second, secondHandColor, radius - 40, 3);
+    }
+
+    private void drawHand(Canvas canvas, int centerX, int centerY, float position, int color, int length, int strokeWidth) {
+        double angle = Math.PI * position / 30 - Math.PI / 2;
+
+        paint.reset();
+        paint.setColor(color);
+        paint.setStrokeWidth(strokeWidth);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setAntiAlias(true);
+
+        canvas.drawLine(centerX, centerY,
+                (float) (centerX + Math.cos(angle) * length),
+                (float) (centerY + Math.sin(angle) * length),
+                paint);
+    }
+
+    private void drawCenter(Canvas canvas, int centerX, int centerY) {
+        paint.reset();
+        paint.setColor(secondHandColor);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setAntiAlias(true);
+        canvas.drawCircle(centerX, centerY, 10, paint);
+
+        paint.setColor(Color.WHITE);
+        canvas.drawCircle(centerX, centerY, 5, paint);
+    }
+
+    private void drawLabel(Canvas canvas, int centerX, int y, String label) {
+        paint.reset();
+        paint.setColor(labelColor);
+        paint.setTextSize(clockSize / 5);
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setAntiAlias(true);
+        paint.setFakeBoldText(true);
+        canvas.drawText(label, centerX, y, paint);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        // Увеличили размер часов
+        clockSize = Math.min(w, h) / 2;
+    }
+
+    public void start() {
+        if (!isRunning) {
+            isRunning = true;
+            handler.post(updateRunnable);
+        }
+    }
+
+    public void stop() {
+        isRunning = false;
+        handler.removeCallbacks(updateRunnable);
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        start();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        stop();
+    }
+}
